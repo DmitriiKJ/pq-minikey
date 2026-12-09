@@ -1,8 +1,12 @@
 [workspace]
 resolver = "2"
-members = ["relation", "stark"]
+members = ["relation", "stark", "preimage/stark"]
 # Each zkVM project needs its own toolchain and is built on its own.
-exclude = ["risc0", "risc0-precompiles", "sp1", "sp1-precompiles", "ligero", "ligero-gadgets", "third_party"]
+exclude = [
+    "risc0", "risc0-precompiles", "sp1", "sp1-precompiles", "ligero", "ligero-gadgets", "third_party",
+    "preimage/risc0", "preimage/risc0-precompiles", "preimage/sp1", "preimage/sp1-precompiles",
+    "preimage/ligero", "preimage/ligero-gadgets",
+]
 
 [workspace.package]
 edition = "2024"

@@ -1,0 +1,23 @@
+[package]
+name = "minikey-preimage-stark"
+edition.workspace = true
+version.workspace = true
+
+[features]
+default = ["parallel"]
+# Multi-threaded proving. Disable for single-thread measurements.
+parallel = ["minikey-stark/parallel"]
+
+[dependencies]
+# The STARK configuration (field, hashes, FRI) and the SHA-256 constants are shared with
+# the AIR of the full relation.
+minikey-stark = { path = "../../stark", default-features = false }
+minikey-relation = { path = "../../relation" }
+p3-air = "0.8.0"
+p3-field = "0.8.0"
+p3-matrix = "0.8.0"
+p3-koala-bear = "0.8.0"
+p3-uni-stark = "0.8.0"
+sha2 = "0.10"
+hex = "0.4"
+mimalloc = { version = "0.1", default-features = false }

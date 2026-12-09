@@ -1,0 +1,8 @@
+[package]
+name = "minikey-program"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+sp1-zkvm = "6.10.0"
+sha2 = "0.10"

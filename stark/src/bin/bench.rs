@@ -130,6 +130,9 @@ fn main() {
                     base.query_pow_bits = 20;
                     base.batch_pow_bits = 20;
                 }
+                if let Some(bits) = std::env::var("QUERY_POW").ok().and_then(|s| s.parse().ok()) {
+                    base.query_pow_bits = bits;
+                }
                 let Some(params) = queries_for(base, minikey.len(), zk, target) else {
                     println!("| {} | not reachable with up to 300 queries | | | | | | |", 1 << log_blowup);
                     continue;

@@ -9,10 +9,10 @@ minikey behind this P2PKH output"*, bound to the transaction that spends it. It 
 |---|---|---|---|---|---|
 | [Hand-written STARK](stark/) | 0.12 s | 10 ms | < 0.4 GB | 131 KB | Plonky3 AIR, zero-knowledge, 1024 x 432 trace |
 | [Hand-written STARK](stark/), no ZK | 0.039 s | 9 ms | < 0.4 GB | 91 KB | Same AIR without masking |
-| [Ligero, native gadgets](ligero-gadgets/) | 2.5 s | 1.0 s | 0.15 GB | 4.6 MB | WebGPU, zero-knowledge, 752 K constraints |
+| [Ligero, native gadgets](ligero-gadgets/) | 1.7 s | 0.7 s | 0.16 GB | 4.3 MB | WebGPU, zero-knowledge, 636 K constraints |
 | [Ligero, plain Rust](ligero/) | 27 s | 15 s | 0.44 GB | 36 MB | WebGPU, zero-knowledge, 55 M constraints |
 | [Stwo-Cairo](stwo-cairo/) | 5.8 s | 20 ms | 11.6 GB | 19 MB JSON, about 2 MB packed | Not zero-knowledge, 190 K steps |
-| [RISC Zero, precompiles](risc0-precompiles/) | 9.3 s | 11 ms | 2.5 GB | 256 KB | 159 K cycles |
+| [RISC Zero, precompiles](risc0-precompiles/) | 4.7 s | 9 ms | 1.3 GB | 244 KB | 52 K cycles |
 | [RISC Zero](risc0/) | 151 s | 45 ms | 10.3 GB | 1.1 MB | 3.47 M cycles |
 | [SP1, precompiles](sp1-precompiles/) | 12.4 s | 127 ms | 13.8 GB | 5.8 MB | 28 K cycles |
 | [SP1](sp1/) | 11.1 s | 57 ms | 13.5 GB | 2.8 MB | 818 K cycles |
@@ -77,13 +77,16 @@ nothing to the knowledge claim.
 - **The size in the notes is how much work the prover has to cover**, in each system's
   own unit, so the figures compare runs of one system and not different systems:
   - *cycles* (RISC Zero, SP1): RISC-V instructions executed by the proven program, the
-    "guest". RISC Zero pads the count to a power of two for proving (2^18 with
+    "guest". RISC Zero pads the count to a power of two for proving (2^17 with
     precompiles, 2^22 without).
   - *steps* (Stwo-Cairo): instructions executed by the Cairo virtual machine.
   - *constraints* (Ligero): quadratic constraints generated from the WebAssembly program.
   - *trace* (hand-written STARK): rows by columns of the table the proof commits to.
 - **Precompiles** replace the guest's `sha2` and `k256` with the vendor's accelerated
-  forks. RIPEMD-160 runs as ordinary guest code everywhere.
+  forks. RIPEMD-160 runs as ordinary guest code everywhere. The RISC Zero guest goes one
+  step further and calls the point-addition precompile itself: `sk * G` is the sum of
+  precomputed points `2^i * G` over the set bits of `sk`, about 128 additions and no
+  doublings. With the patched `k256` alone the same guest takes 159 K cycles and 9.3 s.
 - **SP1 precompiles do not help here.** A guest that only reads its input and commits it
   takes 8.6 s and gives a 2.8 MB proof on this machine. The whole relation adds about 2.5 s
   to that fixed cost, and each precompile table makes the proof larger.
@@ -92,6 +95,14 @@ nothing to the knowledge claim.
   guest also has no precompiles and an older SP1. Without precompiles RISC Zero takes
   151 s here against 2 minutes there.
 - **Valida** is not measured: its toolchain is released for Linux x86-64 only.
+
+## Variant: the private key is public
+
+[preimage/](preimage/) holds the same set of provers for a cheaper statement: the spender
+reveals `sk` and proves only `sk = SHA256(minikey)`; the verifier derives the address from
+`sk` itself. The hand-written STARK then takes 11 ms and 71 KB (47 KB at a higher blowup), RISC Zero 2.4 s. It is
+safe only if spending by signature is disabled for these outputs; the conditions and the
+full table are in [preimage/README.md](preimage/README.md).
 
 ## Limitations
 

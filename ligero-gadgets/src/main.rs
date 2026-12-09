@@ -1,5 +1,8 @@
-//! Ligero (Ligetron) guest built on the SDK's native gadgets: SHA-256 and secp256k1 run as
-//! field-level circuits, and only RIPEMD-160 is ordinary WebAssembly.
+//! Ligero (Ligetron) guest built on the SDK's native gadgets: SHA-256 and the secp256k1
+//! field arithmetic run as field-level circuits, and only RIPEMD-160 is ordinary WebAssembly.
+//!
+//! The fixed-base multiplication is written here on top of the SDK's field elements; see
+//! `mul_generator` and `build.rs`.
 //!
 //! Arguments:
 //!     [1]: <str> minikey (private)
@@ -10,11 +13,64 @@ use ligetron::api::*;
 use ligetron::bn254fr::{assert_equal_u32, land_all, lnot};
 use ligetron::bn254fr_bigint::Bn254FrBigint;
 use ligetron::ecc::curves::{Secp256k1, Secp256k1Scalar};
-use ligetron::ecc::AffineCurve;
+use ligetron::ecc::curves::Secp256k1Base;
+use ligetron::ecc::utils::point_select;
+use ligetron::ecc::{Affine, AffineCurve};
 use ligetron::fail_with_message;
 use ligetron::ff::FieldElement;
 use ligetron::sha2::sha256;
 use ripemd::{Digest, Ripemd160};
+
+include!(concat!(env!("OUT_DIR"), "/table.rs"));
+
+type Point = Affine<Secp256k1Base>;
+
+/// `p + q` by the chord formula, for two curve points with different x coordinates.
+/// Also returns `q.x - p.x`, which the caller must prove to be non-zero.
+fn add_distinct(p: &Point, q: &Point) -> (Point, FieldElement<Secp256k1Base>) {
+    let dx = &q.x - &p.x;
+    let lam = &(&q.y - &p.y) / &dx;
+    let x = &(&(&lam * &lam) - &p.x) - &q.x;
+    let y = &(&lam * &(&p.x - &x)) - &p.y;
+    (Affine::new(x, y), dx)
+}
+
+/// `sk * G` as a sum of one table entry per window of the scalar.
+///
+/// The entries carry offsets that cancel over the whole sum (see `build.rs`), so neither an
+/// entry nor a partial sum is the point at infinity, and an honest prover never adds two
+/// points with the same x coordinate. A dishonest one is stopped by the last constraint:
+/// the product of all the x differences is non-zero.
+fn mul_generator(sk: &FieldElement<Secp256k1Scalar>) -> Point {
+    let bits = sk.to_bits();
+    let mut table = TABLE.chunks_exact(64);
+    let mut acc: Option<Point> = None;
+    let mut differences = FieldElement::<Secp256k1Base>::one();
+    for window in bits[..256].chunks(WINDOW_BITS) {
+        let entries: Vec<Point> = table
+            .by_ref()
+            .take(1 << window.len())
+            .map(|bytes| {
+                let mut x = FieldElement::zero();
+                let mut y = FieldElement::zero();
+                x.import_bytes_little(&bytes[..32]);
+                y.import_bytes_little(&bytes[32..]);
+                Affine::new(x, y)
+            })
+            .collect();
+        let entry = point_select(window.len(), window, &entries);
+        acc = Some(match acc {
+            None => entry,
+            Some(acc) => {
+                let (sum, dx) = add_distinct(&acc, &entry);
+                differences = &differences * &dx;
+                sum
+            }
+        });
+    }
+    assert_equal_u32(&FieldElement::eqz(&differences), 0);
+    acc.unwrap()
+}
 
 fn main() {
     let args = get_args();
@@ -43,8 +99,7 @@ fn main() {
     let sk = FieldElement::<Secp256k1Scalar>::from_bigint(sk_int, false);
 
     // P = sk * G
-    let curve = Secp256k1::default();
-    let p = curve.scalar_mul_generator(&sk);
+    let p = mul_generator(&sk);
     p.reduce();
 
     // h160 = RIPEMD160(SHA256(0x04 || x || y))

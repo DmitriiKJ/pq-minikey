@@ -92,6 +92,10 @@ Times include witness generation and grinding.
 | 64 | 15 | 220 ms | 86 KB | 71 ms | 63 KB | 9 ms |
 
 - **Single thread** (blowup 8): 304 ms with zero-knowledge, 134 ms without.
+- **More grinding buys little.** Each query is worth 3 bits at blowup 8, so extra grinding
+  before the queries replaces few of them: 20 bits give 28 queries and 127 KB with
+  zero-knowledge at the same time, 24 bits give 26 queries and 118 KB but a prover two to
+  three times slower. `QUERY_POW=24` in front of the benchmark command reproduces it.
 - **Proven soundness.** The rows above reach only 58-60 bits of *proven* soundness. For
   100 proven bits (20 + 20 bits of grinding): 242-254 KB without zero-knowledge and
   350-428 KB with it, at 82-119 queries.

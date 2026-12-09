@@ -1,0 +1,13 @@
+[package]
+name = "minikey_preimage"
+version = "0.1.0"
+edition = "2024_07"
+
+[dependencies]
+cairo_execute = "2.14.0"
+
+[executable]
+
+[cairo]
+enable-gas = false
+sierra-replace-ids = false

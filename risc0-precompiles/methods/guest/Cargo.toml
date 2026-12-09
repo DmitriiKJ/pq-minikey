@@ -7,12 +7,15 @@ edition = "2021"
 
 [dependencies]
 risc0-zkvm = { version = "3.1", default-features = false, features = ["std"] }
-minikey-relation = { path = "../../../relation" }
-# The accelerated fork of k256 needs its ecdsa feature to build.
-k256 = { version = "0.13", features = ["ecdsa"] }
+# Elliptic-curve precompile (point addition and doubling on secp256k1).
+risc0-bigint2 = "1.4"
+sha2 = "0.10"
+ripemd = "0.1"
 
-# Guest crypto routed to RISC Zero precompiles.
+# The table of multiples of G is computed on the host at build time.
+[build-dependencies]
+k256 = { version = "0.13", default-features = false, features = ["arithmetic", "std"] }
+
+# SHA-256 routed to the RISC Zero precompile.
 [patch.crates-io]
 sha2 = { git = "https://github.com/risc0/RustCrypto-hashes", tag = "sha2-v0.10.9-risczero.0" }
-k256 = { git = "https://github.com/risc0/RustCrypto-elliptic-curves", tag = "k256/v0.13.4-risczero.1" }
-crypto-bigint = { git = "https://github.com/risc0/RustCrypto-crypto-bigint", tag = "v0.5.5-risczero.0" }

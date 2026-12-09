@@ -1,0 +1,7 @@
+[workspace]
+members = ["program", "script"]
+resolver = "2"
+
+# SHA-256 routed to the SP1 precompile.
+[patch.crates-io]
+sha2 = { git = "https://github.com/sp1-patches/RustCrypto-hashes", package = "sha2", tag = "patch-sha2-0.10.9-sp1-6.10.0" }

@@ -4,7 +4,8 @@
 //! Commitments: Merkle trees over Poseidon2, FRI as the low-degree test.
 
 use minikey_relation::Error as RelationError;
-use p3_air::symbolic::AirLayout;
+use p3_air::symbolic::{AirLayout, SymbolicAirBuilder};
+use p3_air::Air;
 use p3_challenger::DuplexChallenger;
 use p3_commit::ExtensionMmcs;
 use p3_dft::Radix2DFTSmallBatch;
@@ -138,16 +139,23 @@ impl Params {
     /// Security estimates of the library for this AIR and these parameters:
     /// (conjectured bits, proven bits).
     pub fn security(&self, minikey_len: usize, zk: bool) -> (usize, usize) {
+        self.security_for(&MinikeyAir::<Val>::new(minikey_len), LOG_N, zk)
+    }
+
+    /// The same estimates for any AIR with a trace of `2^log_n` rows.
+    pub fn security_for<A>(&self, air: &A, log_n: usize, zk: bool) -> (usize, usize)
+    where
+        A: Air<SymbolicAirBuilder<Val, Challenge>>,
+    {
         let perm16 = default_koalabear_poseidon2_16();
         let perm24 = default_koalabear_poseidon2_24();
         let val_mmcs = ValMmcs::new(Hash::new(perm24), Compress::new(perm16), 0);
         let fri = self.fri(ChallengeMmcs::new(val_mmcs));
-        let air = MinikeyAir::<Val>::new(minikey_len);
         let params = StarkSecurityParams::from_air::<Val, Challenge, _>(
             fri.security_regime(),
-            &air,
-            AirLayout::from_air(&air),
-            TwoAdicMultiplicativeCoset::new(Val::ONE, LOG_N).unwrap(),
+            air,
+            AirLayout::from_air(air),
+            TwoAdicMultiplicativeCoset::new(Val::ONE, log_n).unwrap(),
             Challenge::bits(),
             HASH_COLLISION_BITS,
             2,
@@ -155,7 +163,7 @@ impl Params {
             fri.grinding_sites(),
         );
         // The hiding PCS commits to a trace of twice the height.
-        let degree_bits = LOG_N + zk as usize;
+        let degree_bits = log_n + zk as usize;
         (
             ConjecturedSecurity::compute_from_params(&params, degree_bits).security_bits,
             ProvenSecurity::compute_from_proof(degree_bits, &params).security_bits(),

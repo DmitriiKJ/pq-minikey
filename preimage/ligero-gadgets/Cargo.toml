@@ -1,0 +1,15 @@
+[package]
+name = "minikey-preimage-ligero-gadgets"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+ligetron = { git = "https://github.com/ligeroinc/ligero-prover", rev = "4b1cdef1bfdf4497fb3e38170db4541fba3f6c12" }
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+strip = true

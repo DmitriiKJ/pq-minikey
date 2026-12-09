@@ -9,6 +9,11 @@ edition = "2021"
 ligetron = { git = "https://github.com/ligeroinc/ligero-prover", rev = "4b1cdef1bfdf4497fb3e38170db4541fba3f6c12" }
 ripemd = "0.1"
 
+# The table of multiples of G is computed on the host at build time.
+[build-dependencies]
+k256 = { version = "0.13", default-features = false, features = ["arithmetic", "std"] }
+sha2 = "0.10"
+
 [profile.release]
 opt-level = 3
 lto = true

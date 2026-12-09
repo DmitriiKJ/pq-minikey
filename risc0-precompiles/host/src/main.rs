@@ -12,12 +12,13 @@ fn main() {
     let minikey = test_minikey(30, 1);
     let msg = [0x42u8; 32];
     let expected = derive(&minikey).unwrap().h160;
+    let mut padded = [0u8; 32];
+    padded[..minikey.len()].copy_from_slice(&minikey);
 
     let env = ExecutorEnv::builder()
-        .write(&minikey)
-        .unwrap()
-        .write(&msg)
-        .unwrap()
+        .write_slice(&[minikey.len() as u32])
+        .write_slice(&padded)
+        .write_slice(&msg)
         .build()
         .unwrap();
 
@@ -35,7 +36,7 @@ fn main() {
     receipt.verify(MINIKEY_GUEST_ID).expect("verification failed");
     println!("verify: {:?}", start.elapsed());
 
-    let (h160, bound_msg): ([u8; 20], [u8; 32]) = receipt.journal.decode().unwrap();
+    let (h160, bound_msg) = receipt.journal.bytes.split_at(20);
     assert_eq!(h160, expected);
     assert_eq!(bound_msg, msg);
 
