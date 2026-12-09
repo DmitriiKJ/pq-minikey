@@ -1,0 +1,12 @@
+[package]
+name = "minikey-preimage-voleith"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+minikey-relation = { path = "../../relation" }
+aes = "0.8"
+blake3 = "1"
+rayon = "1"
+rand = "0.10"
+hex = "0.4"

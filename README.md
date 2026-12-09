@@ -99,7 +99,8 @@ nothing to the knowledge claim.
 
 [preimage/](preimage/) holds the same set of provers for a cheaper statement: the spender
 reveals `sk` and proves only `sk = SHA256(minikey)`; the verifier derives the address from
-`sk` itself. The hand-written STARK then takes 11 ms and 71 KB (47 KB at a higher blowup), RISC Zero 2.4 s. It is
+`sk` itself. The hand-written STARK then takes 11 ms and 71 KB (47 KB at a higher blowup), RISC Zero 2.4 s.
+A [VOLE-in-the-head prover](preimage/voleith/) takes 7 ms and 27 KB at a 128-bit target (on an M4 Pro). It is
 safe only if spending by signature is disabled for these outputs; the conditions and the
 full table are in [preimage/README.md](preimage/README.md).
 
