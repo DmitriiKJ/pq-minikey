@@ -5,6 +5,7 @@
 #   targets: stark risc0 risc0-precompiles sp1 sp1-precompiles ligero ligero-gadgets stwo-cairo
 #   The same names with the prefix preimage/ (for example preimage/stark) run the preimage
 #   relation, where the private key is public; "preimage" alone runs all of those.
+#   preimage/voleith (VOLE-in-the-head) exists for the preimage relation only.
 #   no target: all targets of the full relation, in the order above
 #
 # Prerequisites per target are listed in the README of its directory.
@@ -19,6 +20,7 @@ TARGETS=()
 for target in "$@"; do
   if [ "$target" = preimage ]; then
     for t in "${ALL[@]}"; do TARGETS+=("preimage/$t"); done
+    TARGETS+=("preimage/voleith")
   else
     TARGETS+=("$target")
   fi
@@ -32,6 +34,8 @@ for target in "${TARGETS[@]}"; do
       (cd "$ROOT" && cargo run -p minikey-stark --release --bin bench -- 11 3) ;;
     preimage/stark)
       (cd "$ROOT" && cargo run -p minikey-preimage-stark --release --bin bench -- 11 3) ;;
+    preimage/voleith)
+      (cd "$ROOT" && cargo run -p minikey-preimage-voleith --release --bin bench -- 11) ;;
     risc0 | risc0-precompiles | preimage/risc0 | preimage/risc0-precompiles)
       (cd "$ROOT/$target" && RISC0_DEV_MODE=0 cargo run --release) ;;
     sp1 | sp1-precompiles | preimage/sp1 | preimage/sp1-precompiles)

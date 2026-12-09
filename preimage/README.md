@@ -8,6 +8,7 @@ private key (public key, HASH160, address) the verifier recomputes itself.
 |---|---|---|---|---|---|
 | [Hand-written STARK](stark/) | 11 ms | 2 ms | < 0.1 GB | 71 KB | zero-knowledge, 128 x 218 trace |
 | same, blowup 64 | 29 ms | 2 ms | < 0.1 GB | 47 KB | zero-knowledge, 20 bits of grinding |
+| [VOLE-in-the-head](voleith/) | 6.9 ms | 4.5 ms | < 0.1 GB | 27 KB | zero-knowledge, 128-bit target, 16 trees, 11.5 K committed bits; M4 Pro, see its README |
 | [Ligero, plain Rust](ligero/) | 0.3 s | 0.2 s | 0.10 GB | 1.2 MB | WebGPU, zero-knowledge, 53 K constraints |
 | [Ligero, native gadget](ligero-gadgets/) | 0.3 s | 0.2 s | 0.10 GB | 1.3 MB | WebGPU, zero-knowledge, 60 K constraints |
 | [RISC Zero, precompile](risc0-precompiles/) | 2.4 s | 9 ms | 0.6 GB | 222 KB | 20 K cycles |
