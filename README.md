@@ -74,8 +74,14 @@ nothing to the knowledge claim.
   default RISC Zero and SP1 proof modes are zero-knowledge was not checked.
 - **zkVM proofs** are the default STARK proofs (composite receipt for RISC Zero, core proof
   for SP1), with no recursion and no SNARK wrapping, so they stay hash-based.
-- **Cycle counts** are the instructions the guest executed. RISC Zero pads them to a power
-  of two for proving (2^18 with precompiles, 2^22 without).
+- **The size in the notes is how much work the prover has to cover**, in each system's
+  own unit, so the figures compare runs of one system and not different systems:
+  - *cycles* (RISC Zero, SP1): RISC-V instructions executed by the proven program, the
+    "guest". RISC Zero pads the count to a power of two for proving (2^18 with
+    precompiles, 2^22 without).
+  - *steps* (Stwo-Cairo): instructions executed by the Cairo virtual machine.
+  - *constraints* (Ligero): quadratic constraints generated from the WebAssembly program.
+  - *trace* (hand-written STARK): rows by columns of the table the proof commits to.
 - **Precompiles** replace the guest's `sha2` and `k256` with the vendor's accelerated
   forks. RIPEMD-160 runs as ordinary guest code everywhere.
 - **SP1 precompiles do not help here.** A guest that only reads its input and commits it
