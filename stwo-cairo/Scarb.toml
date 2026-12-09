@@ -1,0 +1,14 @@
+[package]
+name = "minikey"
+version = "0.1.0"
+edition = "2024_07"
+
+[dependencies]
+cairo_execute = "2.14.0"
+garaga = { git = "https://github.com/keep-starknet-strange/garaga.git", rev = "5c5859e6dc5515f542c310cb38a149602e774112" }
+
+[executable]
+
+[cairo]
+enable-gas = false
+sierra-replace-ids = false

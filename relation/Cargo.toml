@@ -1,0 +1,13 @@
+[package]
+name = "minikey-relation"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+sha2 = "0.10"
+ripemd = "0.1"
+k256 = { version = "0.13", default-features = false, features = ["arithmetic", "std"] }
+bs58 = { version = "0.5", features = ["check"] }
+
+[dev-dependencies]
+hex = "0.4"

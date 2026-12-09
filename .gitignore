@@ -1,0 +1,7 @@
+target/
+third_party/
+proof.bin
+proof.json
+args.json
+__pycache__/
+.DS_Store
