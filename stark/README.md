@@ -83,27 +83,25 @@ audited.
 Apple M5 Max, 18 threads. 100 bits of conjectured soundness, 16 + 16 bits of grinding.
 Times include witness generation and grinding.
 
-| Blowup | Queries | Prove (ZK) | Proof (ZK) | Prove (no ZK) | Proof (no ZK) | Verify |
-|---|---|---|---|---|---|---|
-| 4 | 43 | 107 ms | 175 KB | 36 ms | 118 KB | 9 ms |
-| 8 | 29 | 117 ms | 131 KB | 39 ms | 91 KB | 9 ms |
-| 16 | 22 | 129 ms | 109 KB | 44 ms | 78 KB | 9 ms |
-| 32 | 18 | 159 ms | 97 KB | 54 ms | 70 KB | 9 ms |
-| 64 | 15 | 220 ms | 86 KB | 71 ms | 63 KB | 9 ms |
+| Blowup | Queries | Prove | Proof | Verify |
+|---|---|---|---|---|
+| 4 | 43 | 107 ms | 175 KB | 9 ms |
+| 8 | 29 | 117 ms | 131 KB | 9 ms |
+| 16 | 22 | 129 ms | 109 KB | 9 ms |
+| 32 | 18 | 159 ms | 97 KB | 9 ms |
+| 64 | 15 | 220 ms | 86 KB | 9 ms |
 
-- **Single thread** (blowup 8): 304 ms with zero-knowledge, 134 ms without.
+- **Single thread** (blowup 8): 304 ms.
 - **More grinding buys little.** Each query is worth 3 bits at blowup 8, so extra grinding
-  before the queries replaces few of them: 20 bits give 28 queries and 127 KB with
-  zero-knowledge at the same time, 24 bits give 26 queries and 118 KB but a prover two to
-  three times slower. `QUERY_POW=24` in front of the benchmark command reproduces it.
+  before the queries replaces few of them: 20 bits give 28 queries and 127 KB at the
+  same time, 24 bits give 26 queries and 118 KB but a prover two to three times slower. `QUERY_POW=24` in front of the benchmark command reproduces it.
 - **Proven soundness.** The rows above reach only 58-60 bits of *proven* soundness. For
-  100 proven bits (20 + 20 bits of grinding): 242-254 KB without zero-knowledge and
-  350-428 KB with it, at 82-119 queries.
+  100 proven bits (20 + 20 bits of grinding): 350-428 KB at 82-119 queries.
 - **Quantum security** was not derived. The 100 bits are a classical estimate; see the
   top-level README.
-- **Zero-knowledge costs about 40 KB** at blowup 8. Most of it is the quotient
-  commitment, which the hiding scheme of the library makes about 22 KB larger; this was
-  not investigated further.
+- **About 40 KB of the proof is the cost of zero-knowledge** at blowup 8 (masked
+  openings, salts, and a quotient commitment that the hiding scheme of the library makes
+  about 22 KB larger).
 - **Zero-knowledge parameters** (4 random codewords, 4 salt elements) are the library's
   example values and were not analysed.
 

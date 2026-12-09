@@ -8,7 +8,6 @@ minikey behind this P2PKH output"*, bound to the transaction that spends it. It 
 | Proving system | Proving time | Verification time | Memory usage | Proof size | Notes |
 |---|---|---|---|---|---|
 | [Hand-written STARK](stark/) | 0.12 s | 10 ms | < 0.4 GB | 131 KB | Plonky3 AIR, zero-knowledge, 1024 x 432 trace |
-| [Hand-written STARK](stark/), no ZK | 0.039 s | 9 ms | < 0.4 GB | 91 KB | Same AIR without masking |
 | [Ligero, native gadgets](ligero-gadgets/) | 1.7 s | 0.7 s | 0.16 GB | 4.3 MB | WebGPU, zero-knowledge, 636 K constraints |
 | [Ligero, plain Rust](ligero/) | 27 s | 15 s | 0.44 GB | 36 MB | WebGPU, zero-knowledge, 55 M constraints |
 | [Stwo-Cairo](stwo-cairo/) | 5.8 s | 20 ms | 11.6 GB | 19 MB JSON, about 2 MB packed | Not zero-knowledge, 190 K steps |

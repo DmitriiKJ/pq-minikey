@@ -8,7 +8,6 @@ private key (public key, HASH160, address) the verifier recomputes itself.
 |---|---|---|---|---|---|
 | [Hand-written STARK](stark/) | 11 ms | 2 ms | < 0.1 GB | 71 KB | zero-knowledge, 128 x 218 trace |
 | same, blowup 64 | 29 ms | 2 ms | < 0.1 GB | 47 KB | zero-knowledge, 20 bits of grinding |
-| same, no zero-knowledge | 5 ms | 1 ms | < 0.1 GB | 48 KB | |
 | [Ligero, plain Rust](ligero/) | 0.3 s | 0.2 s | 0.10 GB | 1.2 MB | WebGPU, zero-knowledge, 53 K constraints |
 | [Ligero, native gadget](ligero-gadgets/) | 0.3 s | 0.2 s | 0.10 GB | 1.3 MB | WebGPU, zero-knowledge, 60 K constraints |
 | [RISC Zero, precompile](risc0-precompiles/) | 2.4 s | 9 ms | 0.6 GB | 222 KB | 20 K cycles |
@@ -83,7 +82,7 @@ The full relation needs none of these assumptions.
   more constraints (60 K) than the `sha2` crate compiled to WebAssembly (53 K).
 - **The hand-written STARK cannot reach 100 bits of proven soundness in zero-knowledge
   mode**: the hiding commitment masks a bounded number of openings, and a 128-row trace
-  cannot hide the 63 queries that takes. Without zero-knowledge it is 85 KB. The row in
+  cannot hide the 63 queries that takes. The row in
   the table is 100 bits conjectured, as in the top-level table.
 
 ## Running

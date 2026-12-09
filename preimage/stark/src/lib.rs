@@ -15,7 +15,7 @@ mod tests {
     use p3_koala_bear::KoalaBear;
 
     use crate::air::PreimageAir;
-    use crate::prover::{prove, prove_zk, verify, verify_zk, Params};
+    use crate::prover::{prove, verify, Params};
     use crate::trace::{generate, public_values};
 
     type F = KoalaBear;
@@ -42,7 +42,7 @@ mod tests {
         let minikey = b"S6c56bnXQiBjk9mqSYE7ykVQ7NzrRy";
         let msg = [7u8; 32];
         // Few queries: this checks the plumbing, not the security level.
-        let params = Params { query_pow_bits: 1, batch_pow_bits: 1, ..Params::new(2, 4) };
+        let params = Params { query_pow_bits: 1, batch_pow_bits: 1, log_final_poly_len: 0, ..Params::new(2, 4) };
         let (proof, sk) = prove(minikey, &msg, &params).unwrap();
         assert!(verify(&proof, &sk, &msg, 30, &params));
 
@@ -59,18 +59,18 @@ mod tests {
     }
 
     #[test]
-    fn prove_and_verify_zk() {
+    fn prove_and_verify_series1_length() {
         let minikey = test_minikey(22, 3);
         let msg = [9u8; 32];
         let params = Params { query_pow_bits: 1, batch_pow_bits: 1, log_final_poly_len: 0, ..Params::new(2, 4) };
-        let (proof, sk) = prove_zk(&minikey, &msg, &params).unwrap();
-        assert!(verify_zk(&proof, &sk, &msg, 22, &params));
+        let (proof, sk) = prove(&minikey, &msg, &params).unwrap();
+        assert!(verify(&proof, &sk, &msg, 22, &params));
         let mut other_msg = msg;
         other_msg[0] ^= 0x80;
-        assert!(!verify_zk(&proof, &sk, &other_msg, 22, &params));
+        assert!(!verify(&proof, &sk, &other_msg, 22, &params));
         let mut other_sk = sk;
         other_sk[5] ^= 4;
-        assert!(!verify_zk(&proof, &other_sk, &msg, 22, &params));
+        assert!(!verify(&proof, &other_sk, &msg, 22, &params));
     }
 
     #[test]

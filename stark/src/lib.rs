@@ -41,7 +41,7 @@ mod tests {
         let minikey = b"S6c56bnXQiBjk9mqSYE7ykVQ7NzrRy";
         let msg = [7u8; 32];
         // Few queries: this checks the plumbing, not the security level.
-        let params = Params { query_pow_bits: 1, batch_pow_bits: 1, ..Params::new(2, 4) };
+        let params = Params { query_pow_bits: 1, batch_pow_bits: 1, log_final_poly_len: 0, ..Params::new(2, 4) };
         let (proof, h160) = prove(minikey, &msg, &params).unwrap();
         assert!(verify(&proof, &h160, &msg, 30, &params));
 
@@ -57,16 +57,16 @@ mod tests {
     }
 
     #[test]
-    fn prove_and_verify_zk() {
-        use crate::prover::{prove_zk, verify_zk, Params};
+    fn prove_and_verify_series1_length() {
+        use crate::prover::{prove, verify, Params};
         let minikey = test_minikey(22, 3);
         let msg = [9u8; 32];
         let params = Params { query_pow_bits: 1, batch_pow_bits: 1, log_final_poly_len: 0, ..Params::new(2, 4) };
-        let (proof, h160) = prove_zk(&minikey, &msg, &params).unwrap();
-        assert!(verify_zk(&proof, &h160, &msg, 22, &params));
+        let (proof, h160) = prove(&minikey, &msg, &params).unwrap();
+        assert!(verify(&proof, &h160, &msg, 22, &params));
         let mut other_msg = msg;
         other_msg[0] ^= 0x80;
-        assert!(!verify_zk(&proof, &h160, &other_msg, 22, &params));
+        assert!(!verify(&proof, &h160, &other_msg, 22, &params));
     }
 
     #[test]

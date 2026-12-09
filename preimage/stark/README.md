@@ -35,16 +35,16 @@ expect a rejection, and check that a wrong `sk`, `msg` or length does not verify
 
 100 bits of conjectured soundness, 16 + 16 bits of grinding.
 
-| Blowup | Queries | Prove (ZK) | Proof (ZK) | Prove (no ZK) | Proof (no ZK) | Verify |
-|---|---|---|---|---|---|---|
-| 4 | 43 | 9 ms | 91 KB | 6 ms | 61 KB | 2 ms |
-| 8 | 29 | 11 ms | 71 KB | 5 ms | 48 KB | 2 ms |
-| 16 | 22 | 14 ms | 59 KB | 6 ms | 42 KB | 2 ms |
-| 32 | 18 | 17 ms | 53 KB | 8 ms | 38 KB | 2 ms |
-| 64 | 15 | 24 ms | 49 KB | 11 ms | 35 KB | 2 ms |
+| Blowup | Queries | Prove | Proof | Verify |
+|---|---|---|---|---|
+| 4 | 43 | 9 ms | 91 KB | 2 ms |
+| 8 | 29 | 11 ms | 71 KB | 2 ms |
+| 16 | 22 | 14 ms | 59 KB | 2 ms |
+| 32 | 18 | 17 ms | 53 KB | 2 ms |
+| 64 | 15 | 24 ms | 49 KB | 2 ms |
 
 With 20 bits of grinding before the queries (`QUERY_POW=20` in front of the command):
-blowup 64 takes 14 queries, 47 KB and 29 ms with zero-knowledge, 33 KB without.
+blowup 64 takes 14 queries, 47 KB and 29 ms.
 
 `cargo run -p minikey-preimage-stark --release --bin breakdown` prints what the proof is
 made of.

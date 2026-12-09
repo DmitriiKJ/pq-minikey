@@ -12,7 +12,7 @@ use p3_dft::Radix2DFTSmallBatch;
 use p3_field::coset::TwoAdicMultiplicativeCoset;
 use p3_field::extension::BinomialExtensionField;
 use p3_field::{Field, PrimeCharacteristicRing};
-use p3_fri::{FriParameters, HidingFriPcs, TwoAdicFriPcs};
+use p3_fri::{FriParameters, HidingFriPcs};
 use p3_koala_bear::{
     default_koalabear_poseidon2_16, default_koalabear_poseidon2_24, KoalaBear, Poseidon2KoalaBear,
 };
@@ -40,12 +40,9 @@ type ChallengeMmcs = ExtensionMmcs<Val, Challenge, ValMmcs>;
 // The trace is short and wide and the 859 periodic columns are extended one at a time,
 // so a DFT tuned for small batches beats the parallel one by an order of magnitude here.
 type Dft = Radix2DFTSmallBatch<Val>;
-type Pcs = TwoAdicFriPcs<Val, Dft, ValMmcs, ChallengeMmcs>;
 type Challenger = DuplexChallenger<Val, Perm24, 24, 16>;
-pub type Config = StarkConfig<Pcs, Challenge, Challenger>;
-pub type Proof = p3_uni_stark::Proof<Config>;
 
-// Zero-knowledge variant: salted Merkle leaves, random codewords mixed into FRI and a
+// The proof is zero-knowledge: salted Merkle leaves, random codewords mixed into FRI and a
 // randomised trace, so that the opened values reveal nothing about the minikey.
 const SALT_ELEMS: usize = 4;
 const NUM_RANDOM_CODEWORDS: usize = 4;
@@ -61,8 +58,8 @@ type ZkValMmcs = MerkleTreeHidingMmcs<
 >;
 type ZkChallengeMmcs = ExtensionMmcs<Val, Challenge, ZkValMmcs>;
 type ZkPcs = HidingFriPcs<Val, Dft, ZkValMmcs, ZkChallengeMmcs, StdRng>;
-pub type ZkConfig = StarkConfig<ZkPcs, Challenge, Challenger>;
-pub type ZkProof = p3_uni_stark::Proof<ZkConfig>;
+pub type Config = StarkConfig<ZkPcs, Challenge, Challenger>;
+pub type Proof = p3_uni_stark::Proof<Config>;
 
 /// Collision resistance of the Poseidon2 digests (8 KoalaBear elements, 248 bits).
 const HASH_COLLISION_BITS: usize = 124;
@@ -105,17 +102,8 @@ impl Params {
         }
     }
 
+    /// The STARK configuration. The masking randomness must be unpredictable.
     pub fn config(&self) -> Config {
-        let perm16 = default_koalabear_poseidon2_16();
-        let perm24 = default_koalabear_poseidon2_24();
-        let val_mmcs = ValMmcs::new(Hash::new(perm24.clone()), Compress::new(perm16), 0);
-        let challenge_mmcs = ChallengeMmcs::new(val_mmcs.clone());
-        let pcs = Pcs::new(Dft::default(), val_mmcs, self.fri(challenge_mmcs));
-        Config::new(pcs, Challenger::new(perm24))
-    }
-
-    /// Configuration of the zero-knowledge variant. The randomness must be unpredictable.
-    pub fn zk_config(&self) -> ZkConfig {
         let perm16 = default_koalabear_poseidon2_16();
         let perm24 = default_koalabear_poseidon2_24();
         let mut seed = StdRng::from_rng(&mut rand::rng());
@@ -133,22 +121,23 @@ impl Params {
             NUM_RANDOM_CODEWORDS,
             StdRng::from_rng(&mut seed),
         );
-        ZkConfig::new(pcs, Challenger::new(perm24))
+        Config::new(pcs, Challenger::new(perm24))
     }
 
     /// Security estimates of the library for this AIR and these parameters:
     /// (conjectured bits, proven bits).
-    pub fn security(&self, minikey_len: usize, zk: bool) -> (usize, usize) {
-        self.security_for(&MinikeyAir::<Val>::new(minikey_len), LOG_N, zk)
+    pub fn security(&self, minikey_len: usize) -> (usize, usize) {
+        self.security_for(&MinikeyAir::<Val>::new(minikey_len), LOG_N)
     }
 
     /// The same estimates for any AIR with a trace of `2^log_n` rows.
-    pub fn security_for<A>(&self, air: &A, log_n: usize, zk: bool) -> (usize, usize)
+    pub fn security_for<A>(&self, air: &A, log_n: usize) -> (usize, usize)
     where
         A: Air<SymbolicAirBuilder<Val, Challenge>>,
     {
         let perm16 = default_koalabear_poseidon2_16();
         let perm24 = default_koalabear_poseidon2_24();
+        // The estimate depends on the FRI parameters only, not on the commitment scheme.
         let val_mmcs = ValMmcs::new(Hash::new(perm24), Compress::new(perm16), 0);
         let fri = self.fri(ChallengeMmcs::new(val_mmcs));
         let params = StarkSecurityParams::from_air::<Val, Challenge, _>(
@@ -159,11 +148,11 @@ impl Params {
             Challenge::bits(),
             HASH_COLLISION_BITS,
             2,
-            if zk { OpeningShape::hiding(NUM_RANDOM_CODEWORDS) } else { OpeningShape::new() },
+            OpeningShape::hiding(NUM_RANDOM_CODEWORDS),
             fri.grinding_sites(),
         );
         // The hiding PCS commits to a trace of twice the height.
-        let degree_bits = log_n + zk as usize;
+        let degree_bits = log_n + 1;
         (
             ConjecturedSecurity::compute_from_params(&params, degree_bits).security_bits,
             ProvenSecurity::compute_from_proof(degree_bits, &params).security_bits(),
@@ -171,8 +160,8 @@ impl Params {
     }
 }
 
-/// Proves knowledge of a minikey behind a pubkey hash, bound to `msg`.
-/// Returns the proof and the pubkey hash it is about.
+/// Proves in zero knowledge that the prover knows a minikey behind a pubkey hash, bound
+/// to `msg`. Returns the proof and the pubkey hash it is about.
 pub fn prove(minikey: &[u8], msg: &[u8; 32], params: &Params) -> Result<(Proof, [u8; 20]), RelationError> {
     let air = MinikeyAir::<Val>::new(minikey.len());
     let (trace, h160) = trace::generate::<Val>(minikey, msg)?;
@@ -186,22 +175,6 @@ pub fn verify(proof: &Proof, h160: &[u8; 20], msg: &[u8; 32], minikey_len: usize
     let air = MinikeyAir::<Val>::new(minikey_len);
     let public = trace::public_values::<Val>(h160, msg);
     p3_uni_stark::verify(&params.config(), &air, proof, &public).is_ok()
-}
-
-/// Zero-knowledge counterpart of [`prove`].
-pub fn prove_zk(minikey: &[u8], msg: &[u8; 32], params: &Params) -> Result<(ZkProof, [u8; 20]), RelationError> {
-    let air = MinikeyAir::<Val>::new(minikey.len());
-    let (trace, h160) = trace::generate::<Val>(minikey, msg)?;
-    let public = trace::public_values::<Val>(&h160, msg);
-    let proof = p3_uni_stark::prove(&params.zk_config(), &air, trace, &public).expect("proving failed");
-    Ok((proof, h160))
-}
-
-/// Zero-knowledge counterpart of [`verify`].
-pub fn verify_zk(proof: &ZkProof, h160: &[u8; 20], msg: &[u8; 32], minikey_len: usize, params: &Params) -> bool {
-    let air = MinikeyAir::<Val>::new(minikey_len);
-    let public = trace::public_values::<Val>(h160, msg);
-    p3_uni_stark::verify(&params.zk_config(), &air, proof, &public).is_ok()
 }
 
 pub fn proof_size<P: serde::Serialize>(proof: &P) -> usize {
